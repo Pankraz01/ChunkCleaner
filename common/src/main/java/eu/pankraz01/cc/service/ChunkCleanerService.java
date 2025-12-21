@@ -50,6 +50,7 @@ public final class ChunkCleanerService {
             }
             if (deletion.deleteChunkData(level, pos)) {
                 deleted++;
+                tracker.clear(level, pos);
             }
         }
 

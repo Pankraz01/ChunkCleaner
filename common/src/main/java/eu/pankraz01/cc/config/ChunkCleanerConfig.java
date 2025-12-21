@@ -3,9 +3,6 @@ package eu.pankraz01.cc.config;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
-import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -65,6 +62,7 @@ public final class ChunkCleanerConfig {
         this.cleaner.retainLastActivityTicks = other.cleaner.retainLastActivityTicks;
         this.cleaner.spawnProtectionRadius = other.cleaner.spawnProtectionRadius;
         this.cleaner.respectProtectedRegions = other.cleaner.respectProtectedRegions;
+        this.cleaner.deleteEmptyRegionFiles = other.cleaner.deleteEmptyRegionFiles;
 
         this.protectedRegions.list.clear();
         this.protectedRegions.list.addAll(other.protectedRegions.list);
@@ -116,6 +114,7 @@ public final class ChunkCleanerConfig {
         public long retainLastActivityTicks = 20L * 60L * 60L * 24L; // one day
         public int spawnProtectionRadius = 16;
         public boolean respectProtectedRegions = true;
+        public boolean deleteEmptyRegionFiles = true;
     }
 
     public static final class Protected {

@@ -43,6 +43,18 @@ public final class RegionHelper {
         return worldRoot.resolve("dimensions").resolve(id.getNamespace()).resolve(id.getPath()).resolve("region");
     }
 
+    public static Path resolveStorageDir(ServerLevel level, String storage) {
+        Path regionDir = resolveRegionDir(level);
+        if (regionDir == null) {
+            return null;
+        }
+        Path dimensionRoot = regionDir.getParent();
+        if (dimensionRoot == null) {
+            return null;
+        }
+        return dimensionRoot.resolve(storage);
+    }
+
     public static RegionFile openRegionFile(RegionStorageInfo info, Path filePath, Path externalDir, Logger logger) {
         RegionFileVersion version = RegionFileVersion.DEFAULT;
         try {

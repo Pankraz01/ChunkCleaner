@@ -44,3 +44,7 @@ release.properties
 
 # VS Code
 .vscode/
+.architectury-transformer/
+
+# Minecraft Development
+*/run/

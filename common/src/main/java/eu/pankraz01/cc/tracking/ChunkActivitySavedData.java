@@ -55,6 +55,13 @@ final class ChunkActivitySavedData extends SavedData {
         return lastActivityTicks;
     }
 
+    void clear(ChunkPos pos) {
+        long key = pos.toLong();
+        dirtyChunks.remove(key);
+        lastActivityTicks.remove(key);
+        setDirty();
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
         long[] dirtyArray = dirtyChunks.stream().mapToLong(Long::longValue).toArray();

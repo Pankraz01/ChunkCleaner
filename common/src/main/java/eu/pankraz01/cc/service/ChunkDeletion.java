@@ -37,42 +37,94 @@ public final class ChunkDeletion {
             return false;
         }
 
-        Path regionDir = RegionHelper.resolveRegionDir(level);
-        if (regionDir == null) {
-            logger.warn("Could not resolve region directory for {}", level.dimension().location());
-            return false;
-        }
-
-        try {
-            Files.createDirectories(regionDir);
-        } catch (IOException e) {
-            logger.error("Failed to ensure region directory exists at {}", regionDir, e);
-            return false;
-        }
-
-        Path regionFilePath = regionDir.resolve(String.format("r.%d.%d.mca", pos.getRegionX(), pos.getRegionZ()));
-        RegionStorageInfo storageInfo = new RegionStorageInfo(levelName(level), level.dimension(), "region");
-
-        RegionFile regionFile = RegionHelper.openRegionFile(storageInfo, regionFilePath, regionDir, logger);
-        if (regionFile == null) {
-            return false;
-        }
-        try (regionFile) {
-            if (!regionFile.hasChunk(pos)) {
-                logger.debug("Chunk {} in {} has no persisted data", pos, level.dimension().location());
-                return false;
-            }
-            regionFile.clear(pos);
-            regionFile.flush();
-            logger.info("Deleted chunk {} data in {}", pos, level.dimension().location());
-            return true;
-        } catch (IOException e) {
-            logger.error("Failed to delete chunk {} in {}", pos, level.dimension().location(), e);
-            return false;
-        }
+        boolean regionCleared = clearStorage(level, pos, "region", true);
+        clearStorage(level, pos, "poi", false);
+        clearStorage(level, pos, "entities", false);
+        return regionCleared;
     }
 
     private String levelName(ServerLevel level) {
         return level.getServer().getWorldData().getLevelName();
+    }
+
+    private boolean clearStorage(ServerLevel level, ChunkPos pos, String storageName, boolean createDirIfMissing) {
+        Path storageDir = "region".equals(storageName)
+            ? RegionHelper.resolveRegionDir(level)
+            : RegionHelper.resolveStorageDir(level, storageName);
+        if (storageDir == null) {
+            logger.warn("Could not resolve {} directory for {}", storageName, level.dimension().location());
+            return false;
+        }
+
+        if (!Files.exists(storageDir)) {
+            if (!createDirIfMissing) {
+                return false;
+            }
+            try {
+                Files.createDirectories(storageDir);
+            } catch (IOException e) {
+                logger.error("Failed to ensure {} directory exists at {}", storageName, storageDir, e);
+                return false;
+            }
+        }
+
+        Path regionFilePath = storageDir.resolve(String.format("r.%d.%d.mca", pos.getRegionX(), pos.getRegionZ()));
+        if (!Files.exists(regionFilePath) && !"region".equals(storageName)) {
+            return false;
+        }
+
+        RegionStorageInfo storageInfo = new RegionStorageInfo(levelName(level), level.dimension(), storageName);
+        RegionFile regionFile = RegionHelper.openRegionFile(storageInfo, regionFilePath, storageDir, logger);
+        if (regionFile == null) {
+            return false;
+        }
+        boolean cleared;
+        boolean emptyAfterClear = false;
+        try (regionFile) {
+            if (!regionFile.hasChunk(pos)) {
+                if ("region".equals(storageName)) {
+                    logger.debug("Chunk {} in {} has no persisted data", pos, level.dimension().location());
+                }
+                return false;
+            }
+            regionFile.clear(pos);
+            regionFile.flush();
+            cleared = true;
+            emptyAfterClear = config.cleaner.deleteEmptyRegionFiles && isRegionFileEmpty(regionFile, pos.getRegionX(), pos.getRegionZ());
+            if ("region".equals(storageName)) {
+                logger.info("Deleted chunk {} data in {}", pos, level.dimension().location());
+            } else {
+                logger.debug("Deleted chunk {} {} data in {}", pos, storageName, level.dimension().location());
+            }
+        } catch (IOException e) {
+            if ("region".equals(storageName)) {
+                logger.error("Failed to delete chunk {} in {}", pos, level.dimension().location(), e);
+            } else {
+                logger.warn("Failed to delete chunk {} {} data in {}", pos, storageName, level.dimension().location(), e);
+            }
+            return false;
+        }
+
+        if (cleared && emptyAfterClear) {
+            try {
+                Files.deleteIfExists(regionFilePath);
+                logger.info("Deleted empty {} file {}", storageName, regionFilePath.getFileName());
+            } catch (IOException e) {
+                logger.warn("Could not delete empty {} file {}", storageName, regionFilePath, e);
+            }
+        }
+        return cleared;
+    }
+
+    private boolean isRegionFileEmpty(RegionFile regionFile, int regionX, int regionZ) {
+        for (int x = 0; x < 32; x++) {
+            for (int z = 0; z < 32; z++) {
+                ChunkPos check = new ChunkPos((regionX << 5) + x, (regionZ << 5) + z);
+                if (regionFile.hasChunk(check)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 }

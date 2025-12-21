@@ -59,6 +59,10 @@ public final class ChunkActivityTracker {
         return candidates;
     }
 
+    public void clear(ServerLevel level, ChunkPos pos) {
+        ChunkActivitySavedData.getOrCreate(level).clear(pos);
+    }
+
     /**
     * Optional initial scan to seed activity data for existing region files.
     */
