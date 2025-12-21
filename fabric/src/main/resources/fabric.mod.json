@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "chunkcleaner",
+  "version": "${version}",
+  "name": "ChunkCleaner",
+  "description": "This is an example description! Tell everyone what your mod is about!",
+  "authors": [
+    "Me!"
+  ],
+  "contact": {
+    "homepage": "https://fabricmc.net/",
+    "sources": "https://github.com/FabricMC/fabric-example-mod"
+  },
+  "license": "CC0-1.0",
+  "icon": "assets/chunkcleaner/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "eu.pankraz01.cc.fabric.ChunkCleanerFabric"
+    ],
+    "client": [
+      "eu.pankraz01.cc.fabric.client.ChunkCleanerFabricClient"
+    ]
+  },
+  "mixins": [
+    "chunkcleaner.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.3",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "architectury": ">=13.0.8",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "another-mod": "*"
+  }
+}
